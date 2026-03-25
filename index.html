@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SOP: Production to DEV Data Refresh — TTG</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Serif:wght@600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:         #0f1117;
+    --surface:    #181c27;
+    --surface2:   #1e2333;
+    --border:     #272d40;
+    --accent:     #1d8cf8;
+    --accent-dim: rgba(29,140,248,0.12);
+    --accent-glow:rgba(29,140,248,0.25);
+    --warn:       #f59e0b;
+    --warn-dim:   rgba(245,158,11,0.1);
+    --success:    #10b981;
+    --text:       #d4d8e8;
+    --text-muted: #6b7494;
+    --text-dim:   #8b94b8;
+    --heading:    #eef0f8;
+    --code-bg:    #111520;
+    --code-border:#1e2d50;
+    --serif:      'IBM Plex Serif', Georgia, serif;
+    --sans:       'IBM Plex Sans', system-ui, sans-serif;
+    --mono:       'IBM Plex Mono', 'Courier New', monospace;
+    --nav-w:      260px;
+    --content-max:760px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.7;
+    display: flex;
+    min-height: 100vh;
+  }
+
+  /* ── SIDEBAR ─────────────────────────────────────────── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    width: var(--nav-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    z-index: 100;
+  }
+
+  .nav-header {
+    padding: 28px 20px 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav-logo {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  .nav-title {
+    font-family: var(--serif);
+    font-size: 14px;
+    color: var(--heading);
+    line-height: 1.4;
+  }
+
+  .nav-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    margin-top: 6px;
+  }
+
+  .nav-sections {
+    padding: 16px 0;
+    flex: 1;
+  }
+
+  .nav-group-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    padding: 12px 20px 4px;
+  }
+
+  nav a {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 6px 20px;
+    text-decoration: none;
+    color: var(--text-dim);
+    font-size: 13px;
+    line-height: 1.4;
+    transition: color 0.15s, background 0.15s;
+    border-left: 2px solid transparent;
+  }
+
+  nav a:hover {
+    color: var(--heading);
+    background: var(--accent-dim);
+    border-left-color: var(--accent);
+  }
+
+  nav a.active {
+    color: var(--accent);
+    background: var(--accent-dim);
+    border-left-color: var(--accent);
+  }
+
+  .nav-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    min-width: 18px;
+    flex-shrink: 0;
+  }
+
+  /* ── MAIN CONTENT ────────────────────────────────────── */
+  main {
+    margin-left: var(--nav-w);
+    flex: 1;
+    padding: 0 48px 80px;
+    max-width: calc(var(--nav-w) + var(--content-max) + 96px);
+  }
+
+  /* ── HERO ─────────────────────────────────────────────── */
+  .hero {
+    padding: 56px 0 40px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 48px;
+    position: relative;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -48px; right: -48px;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), transparent 70%);
+  }
+
+  .hero-eyebrow {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+
+  .hero h1 {
+    font-family: var(--serif);
+    font-size: clamp(24px, 4vw, 36px);
+    color: var(--heading);
+    line-height: 1.2;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .hero-sub {
+    font-size: 15px;
+    color: var(--text-muted);
+    margin-bottom: 28px;
+  }
+
+  /* ── META TABLE ──────────────────────────────────────── */
+  .meta-grid {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    font-size: 13px;
+  }
+
+  .meta-grid dt {
+    background: var(--surface);
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+    letter-spacing: 0.04em;
+    display: flex;
+    align-items: center;
+  }
+
+  .meta-grid dd {
+    background: var(--surface2);
+    color: var(--text);
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+  }
+
+  .meta-grid dt:last-of-type,
+  .meta-grid dd:last-of-type {
+    border-bottom: none;
+  }
+
+  /* ── SECTION HEADINGS ────────────────────────────────── */
+  .section {
+    margin-bottom: 56px;
+    scroll-margin-top: 24px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .phase-badge {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: var(--accent-dim);
+    border: 1px solid rgba(29,140,248,0.2);
+    border-radius: 3px;
+    padding: 2px 8px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  h2 {
+    font-family: var(--serif);
+    font-size: 22px;
+    color: var(--heading);
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  h3 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--heading);
+    margin: 28px 0 8px;
+    font-family: var(--sans);
+    letter-spacing: 0.01em;
+  }
+
+  p {
+    margin-bottom: 14px;
+    color: var(--text);
+  }
+
+  /* ── STEPS ───────────────────────────────────────────── */
+  .step-list {
+    list-style: none;
+    counter-reset: steps;
+  }
+
+  .step-list > li {
+    counter-increment: steps;
+    display: flex;
+    gap: 14px;
+    margin-bottom: 14px;
+    align-items: flex-start;
+  }
+
+  .step-list > li::before {
+    content: counter(steps);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--accent);
+    background: var(--accent-dim);
+    border: 1px solid rgba(29,140,248,0.3);
+    border-radius: 3px;
+    min-width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .step-content { flex: 1; }
+
+  .step-content > ul {
+    list-style: none;
+    margin-top: 8px;
+  }
+
+  .step-content > ul li {
+    padding: 4px 0 4px 18px;
+    position: relative;
+    color: var(--text-dim);
+    font-size: 14px;
+  }
+
+  .step-content > ul li::before {
+    content: '–';
+    position: absolute;
+    left: 0;
+    color: var(--text-muted);
+  }
+
+  /* ── PROMPT TABLE ────────────────────────────────────── */
+  .prompt-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin: 14px 0;
+    border: 1px solid var(--code-border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .prompt-table th {
+    background: var(--surface);
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 8px 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--code-border);
+  }
+
+  .prompt-table td {
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .prompt-table tr:last-child td { border-bottom: none; }
+
+  .prompt-table tr:nth-child(even) td { background: var(--surface2); }
+
+  .prompt-table td:first-child {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-dim);
+    white-space: nowrap;
+    width: 38%;
+  }
+
+  .prompt-table td:last-child {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--success);
+  }
+
+  /* ── BULLETS ─────────────────────────────────────────── */
+  .bullet-list {
+    list-style: none;
+    margin-bottom: 14px;
+  }
+
+  .bullet-list li {
+    padding: 5px 0 5px 22px;
+    position: relative;
+    color: var(--text);
+  }
+
+  .bullet-list li::before {
+    content: '▸';
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font-size: 11px;
+    top: 7px;
+  }
+
+  /* ── CODE BLOCKS ─────────────────────────────────────── */
+  code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: #a8d8ff;
+    background: var(--code-bg);
+    padding: 1px 5px;
+    border-radius: 3px;
+    border: 1px solid var(--code-border);
+  }
+
+  pre {
+    background: var(--code-bg);
+    border: 1px solid var(--code-border);
+    border-radius: 6px;
+    padding: 16px 20px;
+    overflow-x: auto;
+    margin: 14px 0;
+    position: relative;
+  }
+
+  pre code {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 13px;
+    color: #c9d8f0;
+    line-height: 1.6;
+  }
+
+  pre .prompt { color: var(--text-muted); user-select: none; }
+  pre .cmd    { color: #a8d8ff; }
+  pre .arg    { color: #ffd280; }
+  pre .comment{ color: var(--text-muted); font-style: italic; }
+
+  /* ── CALLOUTS ────────────────────────────────────────── */
+  .callout {
+    border-radius: 6px;
+    padding: 14px 16px;
+    margin: 18px 0;
+    display: flex;
+    gap: 12px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .callout-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .callout.warn {
+    background: var(--warn-dim);
+    border: 1px solid rgba(245,158,11,0.25);
+    color: #e8c97a;
+  }
+
+  .callout.info {
+    background: var(--accent-dim);
+    border: 1px solid rgba(29,140,248,0.2);
+    color: var(--text-dim);
+  }
+
+  /* ── QUICK REF TABLE ─────────────────────────────────── */
+  .ref-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .ref-table tr { border-bottom: 1px solid var(--border); }
+  .ref-table tr:last-child { border-bottom: none; }
+
+  .ref-table td {
+    padding: 10px 14px;
+    vertical-align: top;
+  }
+
+  .ref-table td:first-child {
+    background: var(--surface);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+    width: 160px;
+    white-space: nowrap;
+  }
+
+  .ref-table td:last-child {
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  .ref-table code { font-size: 12px; }
+
+  /* ── DIVIDER ─────────────────────────────────────────── */
+  hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 40px 0;
+  }
+
+  /* ── TROUBLESHOOTING ─────────────────────────────────── */
+  .trouble-item {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  .trouble-q {
+    background: var(--surface);
+    padding: 12px 16px;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--heading);
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    user-select: none;
+    transition: background 0.15s;
+  }
+
+  .trouble-q:hover { background: var(--surface2); }
+
+  .trouble-q::after {
+    content: '+';
+    font-family: var(--mono);
+    font-size: 18px;
+    color: var(--text-muted);
+    line-height: 1;
+  }
+
+  .trouble-q.open::after { content: '−'; }
+
+  .trouble-a {
+    display: none;
+    padding: 14px 16px;
+    font-size: 14px;
+    color: var(--text-dim);
+    border-top: 1px solid var(--border);
+    line-height: 1.7;
+  }
+
+  .trouble-a.open { display: block; }
+
+  /* ── PROGRESS TRACKER ────────────────────────────────── */
+  .progress-bar {
+    position: fixed;
+    top: 0; left: var(--nav-w); right: 0;
+    height: 2px;
+    background: var(--border);
+    z-index: 200;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.1s;
+  }
+
+  /* ── RESPONSIVE ──────────────────────────────────────── */
+  @media (max-width: 860px) {
+    :root { --nav-w: 0px; }
+    nav { display: none; }
+    main { margin-left: 0; padding: 0 20px 60px; }
+    .progress-bar { left: 0; }
+  }
+
+  /* ── PRINT ───────────────────────────────────────────── */
+  @media print {
+    nav, .progress-bar { display: none; }
+    main { margin-left: 0; }
+    .trouble-a { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-bar"><div class="progress-fill" id="progress"></div></div>
+
+<!-- SIDEBAR NAV -->
+<nav id="sidebar">
+  <div class="nav-header">
+    <div class="nav-logo">TTG · FileMaker Ops</div>
+    <div class="nav-title">Production → DEV<br>Data Refresh</div>
+    <div class="nav-meta">SOP-FM-REFRESH-001 · 2025</div>
+  </div>
+  <div class="nav-sections">
+    <div class="nav-group-label">Overview</div>
+    <a href="#overview"><span class="nav-num"></span>Overview</a>
+    <a href="#how-it-works"><span class="nav-num"></span>How It Works</a>
+    <a href="#prerequisites"><span class="nav-num"></span>Prerequisites</a>
+    <div class="nav-group-label">Procedure</div>
+    <a href="#phase-1"><span class="nav-num">01</span>Create DEV Clones</a>
+    <a href="#phase-2"><span class="nav-num">02</span>Mount Snapback &amp; RDP</a>
+    <a href="#phase-3"><span class="nav-num">03</span>Stage PROD Files</a>
+    <a href="#phase-4"><span class="nav-num">04</span>Run YADMT</a>
+    <a href="#phase-5"><span class="nav-num">05</span>Review DMT Logs</a>
+    <a href="#phase-6"><span class="nav-num">06</span>Bring Files Online</a>
+    <a href="#phase-7"><span class="nav-num">07</span>Wrap Up</a>
+    <div class="nav-group-label">Reference</div>
+    <a href="#troubleshooting"><span class="nav-num"></span>Troubleshooting</a>
+    <a href="#quick-ref"><span class="nav-num"></span>Quick Reference</a>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-eyebrow">Standard Operating Procedure · SOP-FM-REFRESH-001</div>
+    <h1>Production to DEV<br>Data Refresh</h1>
+    <div class="hero-sub">FileMaker Server · YADMT via Soliant Cloud Snapback</div>
+    <dl class="meta-grid">
+      <dt>Purpose</dt>
+      <dd>Refresh DEV with current PROD data using YADMT after staging via Soliant Cloud Snapback</dd>
+      <dt>Scope</dt>
+      <dd>PROD → DEV (also applicable PROD → UAT with minor substitutions)</dd>
+      <dt>Primary Method</dt>
+      <dd>YADMT — preferred for data refreshes due to large prod file size (~10GB+)</dd>
+      <dt>Source Server</dt>
+      <dd><code>ttg.soliant.cloud</code></dd>
+      <dt>Target Server</dt>
+      <dd><code>ttg-dev.soliant.cloud</code></dd>
+      <dt>Credentials</dt>
+      <dd>DMT account + Soliant Cloud portal access — via LastPass TTG shared folder</dd>
+      <dt>Last Updated</dt>
+      <dd>2025</dd>
+    </dl>
+  </div>
+
+  <!-- OVERVIEW -->
+  <div class="section" id="overview">
+    <div class="section-header">
+      <h2>Overview</h2>
+    </div>
+    <p>A data refresh syncs current production data into the DEV (or UAT) environment so developers have realistic data to work with. The recommended method is <strong>YADMT</strong> (Yet Another Data Migration Tool), a command-line wrapper for the Claris Data Migration Tool (DMT) that handles multiple files in a single run.</p>
+    <p><strong>Why not use OttoFMS for data refreshes?</strong> OttoFMS works well for dev-to-prod deployments because it only moves small clone files (~100MB) from source to target. Going the other direction — pulling large production databases (potentially 10GB+) back to DEV — is slow and failure-prone over the wire. The YADMT method avoids this by using a Soliant Cloud Snapback to bring the prod files directly onto the DEV server, then running the DMT migration locally.</p>
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>This process does <strong>not</strong> move Remote Container (RC) data. If RC data is required, coordinate with the team for an alternative approach.</span>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="section" id="how-it-works">
+    <div class="section-header">
+      <h2>How It Works</h2>
+    </div>
+    <p>The process has three main stages:</p>
+    <ul class="bullet-list">
+      <li><strong>Stage 1 — Stage the files:</strong> Mount a recent PROD snapback to the DEV server via the Soliant Cloud portal, then RDP into DEV to copy the PROD database files alongside the existing DEV clone files.</li>
+      <li><strong>Stage 2 — Run YADMT:</strong> From PowerShell on the DEV server, run <code>YADMT.exe</code>. It invokes the DMT to migrate data from the PROD files (source) into the DEV clone files (target), producing a new set of files with DEV schema and PROD data.</li>
+      <li><strong>Stage 3 — Bring files online:</strong> Replace the currently hosted DEV files with the newly migrated files from the YADMT <code>Target</code> directory and reopen them.</li>
+    </ul>
+  </div>
+
+  <!-- PREREQUISITES -->
+  <div class="section" id="prerequisites">
+    <div class="section-header">
+      <h2>Prerequisites</h2>
+    </div>
+    <p>Confirm the following before beginning:</p>
+    <ul class="bullet-list">
+      <li>You have access to the Soliant Cloud portal</li>
+      <li>You are <strong>NOT</strong> connected to a VPN — Soliant Cloud remote access credentials are IP-locked</li>
+      <li>You have RDP client software available (credentials are obtained through the Soliant Cloud portal)</li>
+      <li>You have the DMT account credentials (username: <code>DMT</code>, or any full-access account — obtain password from LastPass TTG shared folder)</li>
+      <li><code>YADMT.exe</code> is present on the DEV server at: <code>D:\SoliantDeveloper\YADMT\YADMT.exe</code></li>
+      <li>A working directory folder template exists at <code>D:\SoliantDeveloper\YADMT\</code> — copy and rename it for each refresh</li>
+      <li>You have confirmed with the team that a DEV refresh is appropriate at this time (no active DEV work will be overwritten)</li>
+    </ul>
+  </div>
+
+  <hr>
+
+  <!-- PHASE 1 -->
+  <div class="section" id="phase-1">
+    <div class="section-header">
+      <span class="phase-badge">Phase 01</span>
+      <h2>Create DEV Clones</h2>
+    </div>
+    <p>Before staging the PROD files, you need clean clone files from DEV. These clones carry the DEV schema structure and will receive the PROD data during the DMT migration.</p>
+
+    <ol class="step-list">
+      <li>
+        <div class="step-content">
+          Connect to the DEV server FileMaker Admin Console.
+        </div>
+      </li>
+      <li>
+        <div class="step-content">
+          Create a clone (schema-only copy, no data) for each of the four deployment files:
+          <ul>
+            <li>TTG Master Database</li>
+            <li>API Gateway</li>
+            <li>Log Data</li>
+            <li>ServiceMax Migrator (include only if needed for this refresh)</li>
+          </ul>
+        </div>
+      </li>
+      <li>
+        <div class="step-content">RDP to the DEV server (see Phase 2 for how to obtain RDP credentials).</div>
+      </li>
+      <li>
+        <div class="step-content">
+          On the DEV server, navigate to <code>D:\SoliantDeveloper\YADMT\</code>.
+        </div>
+      </li>
+      <li>
+        <div class="step-content">
+          Copy the folder template and rename it for this refresh using the format: <code>ReleaseName_YYYYMMDD</code>
+          <ul>
+            <li>Example: <code>DataRefresh_20250301</code></li>
+          </ul>
+        </div>
+      </li>
+      <li>
+        <div class="step-content">
+          The working directory contains three subfolders: <code>Clone</code>, <code>Source</code>, and <code>Target</code>.
+          <ul>
+            <li>Move all clone files created in step 2 into the <code>Clone</code> subfolder.</li>
+          </ul>
+        </div>
+      </li>
+    </ol>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Leave <code>Source</code> and <code>Target</code> empty for now. <code>Source</code> will receive the closed PROD database files; <code>Target</code> is where YADMT writes the migrated output files.</span>
+    </div>
+  </div>
+
+  <!-- PHASE 2 -->
+  <div class="section" id="phase-2">
+    <div class="section-header">
+      <span class="phase-badge">Phase 02</span>
+      <h2>Mount PROD Snapback &amp; RDP to DEV</h2>
+    </div>
+    <p>Soliant Cloud automatically snapbacks each server every 15 minutes. Note that snapbacks may not appear as <em>Available</em> until 15–30 minutes after they are taken. Plan accordingly.</p>
+
+    <ol class="step-list">
+      <li><div class="step-content">Log in to the Soliant Cloud portal. Confirm you are <strong>NOT</strong> on a VPN.</div></li>
+      <li><div class="step-content">Navigate to <strong>Hosts</strong> and select the PROD server: <code>ttg.soliant.cloud</code>.</div></li>
+      <li><div class="step-content">Click the <strong>Snapback</strong> tab.</div></li>
+      <li>
+        <div class="step-content">
+          Identify the most recent snapback in <em>Available</em> status.
+          <ul>
+            <li>Confirm the timestamp is recent enough to contain the current prod data.</li>
+            <li>Click the kebab menu (⋮) on that row and select <strong>Mount</strong>.</li>
+          </ul>
+        </div>
+      </li>
+      <li>
+        <div class="step-content">
+          In the Mount SnapBack dialog, set the <strong>Target Host</strong> to <code>ttg-dev.soliant.cloud</code>, then confirm.
+        </div>
+      </li>
+      <li>
+        <div class="step-content">
+          Request remote access to the DEV server:
+          <ul>
+            <li>In the portal, navigate to <strong>Hosts</strong> → select <code>ttg-dev.soliant.cloud</code>.</li>
+            <li>On the <strong>General</strong> tab, click <strong>Request Remote Access</strong> and confirm the prompt.</li>
+          </ul>
+        </div>
+      </li>
+      <li>
+        <div class="step-content">
+          Wait for two confirmation emails before proceeding:
+          <ul>
+            <li>An email confirming the snapback has been mounted to DEV.</li>
+            <li>An email with your temporary RDP credentials (username + password, valid ~7 days).</li>
+          </ul>
+        </div>
+      </li>
+      <li>
+        <div class="step-content">
+          Use your RDP client to connect to <code>ttg-dev.soliant.cloud</code> using the credentials from the email.
+        </div>
+      </li>
+    </ol>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Remote access is tied to the IP address you requested it from. If your IP changes or the connection drops, return to the Soliant Cloud portal and request remote access again to receive fresh credentials.</span>
+    </div>
+  </div>
+
+  <!-- PHASE 3 -->
+  <div class="section" id="phase-3">
+    <div class="section-header">
+      <span class="phase-badge">Phase 03</span>
+      <h2>Stage PROD Files</h2>
+    </div>
+    <p>With the snapback mounted and RDP access established, copy the PROD files from the snapback volume into your YADMT working directory.</p>
+
+    <ol class="step-list">
+      <li><div class="step-content">On the DEV server (via RDP), locate the mounted snapback volume — it will appear as an additional drive.</div></li>
+      <li><div class="step-content">In the FileMaker Admin Console, close all files on the DEV server.</div></li>
+      <li><div class="step-content">Navigate to the snapback volume and locate the production database files.</div></li>
+      <li>
+        <div class="step-content">
+          Copy the closed PROD database files into the <code>Source</code> subfolder of your YADMT working directory.
+          <ul>
+            <li>Example destination: <code>D:\SoliantDeveloper\YADMT\DataRefresh_20250301\Source\</code></li>
+          </ul>
+        </div>
+      </li>
+    </ol>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠</span>
+      <span>Only copy the files you intend to include in the DMT. For a standard data refresh this is the same 4 files as the deployment set. <strong>Do not</strong> include the Hub System file or Style Guide file — these are DEV-only tools.</span>
+    </div>
+  </div>
+
+  <!-- PHASE 4 -->
+  <div class="section" id="phase-4">
+    <div class="section-header">
+      <span class="phase-badge">Phase 04</span>
+      <h2>Run YADMT</h2>
+    </div>
+    <p>With clones in <code>Clone\</code> and closed PROD files in <code>Source\</code>, you are ready to run YADMT from PowerShell.</p>
+
+    <ol class="step-list">
+      <li><div class="step-content">Open PowerShell on the DEV server.</div></li>
+      <li>
+        <div class="step-content">
+          Change directory into your working directory:
+          <pre><code><span class="prompt">PS D:\SoliantDeveloper\YADMT&gt; </span><span class="cmd">cd</span> <span class="arg">D:\SoliantDeveloper\YADMT\DataRefresh_20250301</span></code></pre>
+        </div>
+      </li>
+      <li>
+        <div class="step-content">
+          Run YADMT:
+          <pre><code><span class="prompt">PS D:\...\DataRefresh_20250301&gt; </span><span class="cmd">..\YADMT.exe</span></code></pre>
+        </div>
+      </li>
+      <li>
+        <div class="step-content">
+          YADMT will prompt you for several inputs. Respond as follows:
+          <table class="prompt-table">
+            <thead>
+              <tr><th>Prompt</th><th>Response</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Process count</td><td>1</td></tr>
+              <tr><td>Username</td><td>DMT</td></tr>
+              <tr><td>Password</td><td>[from LastPass]</td></tr>
+              <tr><td>Prefix or Suffix?</td><td>s</td></tr>
+              <tr><td>Clone suffix (or return)</td><td>[press Enter]</td></tr>
+              <tr><td>Source suffix (or return)</td><td>[press Enter]</td></tr>
+              <tr><td>Additional DMT args</td><td>[press Enter]</td></tr>
+            </tbody>
+          </table>
+          <div class="callout info" style="margin-top:10px">
+            <span class="callout-icon">ℹ</span>
+            <span>FileMaker appends <code> Clone</code> as a default suffix when saving clones. Pressing Enter on the clone suffix prompt accepts this default. Process count of 2–3 runs files in parallel, but 1 is standard and safest.</span>
+          </div>
+        </div>
+      </li>
+      <li>
+        <div class="step-content">
+          The DMT process will start. Progress output is shown in the PowerShell window as each file is processed. YADMT also saves log text files to your working directory for later review.
+        </div>
+      </li>
+      <li><div class="step-content">Wait for all files to complete. <strong>Do not close PowerShell during the migration.</strong></div></li>
+    </ol>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>When the DMT finishes, migrated files will appear in the <code>Target\</code> subfolder of your working directory. These are the files you will bring online.</span>
+    </div>
+  </div>
+
+  <!-- PHASE 5 -->
+  <div class="section" id="phase-5">
+    <div class="section-header">
+      <span class="phase-badge">Phase 05</span>
+      <h2>Review DMT Logs</h2>
+    </div>
+    <p>Before bringing the migrated files online, review the DMT logs. Some warnings are expected and normal; others may require investigation. <strong>Start with the summary section at the bottom of each log file, then work back through the details.</strong></p>
+
+    <h3>What to look for</h3>
+    <ul class="bullet-list">
+      <li><strong>Fields/Tables not migrated</strong> — could be intentional (field deleted in DEV). Confirm you are aware of any deletions.</li>
+      <li><strong>Fields matching by name only (ID mismatch)</strong> — field creation order got out of sync between DEV and PROD. Usually harmless if the names are correct and match up.</li>
+      <li><strong>Fields matching by internal ID only</strong> — field names no longer match. This could indicate two fields were swapped. Investigate before proceeding.</li>
+      <li><strong>Tables matching by internal ID only</strong> — a table exists in one file but not the other. Could result in mismatched data migration. Confirm with the team.</li>
+      <li><strong>No compatible source/target found</strong> — a field or table exists in one environment but not the other. Likely intentional for new or removed fields.</li>
+    </ul>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ</span>
+      <span>Warnings seen during a UAT deployment will typically appear again in PROD. Keep a running note of expected warnings in DeploymentPlanner so you can distinguish known noise from new issues. If you are unsure whether a warning is a problem, relay it to the team before proceeding.</span>
+    </div>
+  </div>
+
+  <!-- PHASE 6 -->
+  <div class="section" id="phase-6">
+    <div class="section-header">
+      <span class="phase-badge">Phase 06</span>
+      <h2>Bring Migrated Files Online</h2>
+    </div>
+
+    <ol class="step-list">
+      <li><div class="step-content">In the DEV FileMaker Admin Console, confirm all files are still closed.</div></li>
+      <li><div class="step-content">Navigate to the current DEV database folder and move or remove the existing database files.</div></li>
+      <li>
+        <div class="step-content">
+          Copy the migrated files from the <code>Target\</code> subfolder of your YADMT working directory into the DEV database folder.
+        </div>
+      </li>
+      <li>
+        <div class="step-content">
+          Open the files in the FileMaker Admin Console and confirm they come online without errors.
+          <ul>
+            <li>Confirm all expected files are listed and accessible.</li>
+            <li>Do not open files that are not part of the standard deployment set (e.g., Hub System, Style Guide).</li>
+          </ul>
+        </div>
+      </li>
+      <li><div class="step-content">Connect via FileMaker Pro and spot-check data to confirm the refresh looks correct.</div></li>
+      <li><div class="step-content">Notify the team that the DEV refresh is complete and the server is available.</div></li>
+    </ol>
+  </div>
+
+  <!-- PHASE 7 -->
+  <div class="section" id="phase-7">
+    <div class="section-header">
+      <span class="phase-badge">Phase 07</span>
+      <h2>Wrap Up</h2>
+    </div>
+
+    <h3>Post-processing script (required after a refresh that follows a PROD deployment)</h3>
+    <ol class="step-list">
+      <li>
+        <div class="step-content">
+          In DEV, rename the script <em>Current Deployment Post Processing</em> to the archive format:
+          <ul>
+            <li>Format: <code>YYYY-MMM-DD VersionNumber (VersionName)</code></li>
+            <li>Example: <code>2024-04-15 2.0.0 (Pre Release)</code></li>
+          </ul>
+        </div>
+      </li>
+      <li><div class="step-content">Move the renamed script to the <em>Previous Releases</em> folder.</div></li>
+      <li><div class="step-content">Duplicate the script <em>Current Deployment Post Processing | TEMPLATE</em>.</div></li>
+      <li><div class="step-content">Rename the duplicate to <em>Current Deployment Post Processing</em> and move it to the top of the <em>Deployment Post Processing</em> folder.</div></li>
+    </ol>
+
+    <h3>DeploymentPlanner</h3>
+    <ol class="step-list">
+      <li><div class="step-content">Note the refresh date, any unexpected DMT warnings, and any follow-up items.</div></li>
+      <li><div class="step-content">If this refresh was in preparation for a new release, create or update the next Release record with as much detail as possible.</div></li>
+    </ol>
+  </div>
+
+  <hr>
+
+  <!-- TROUBLESHOOTING -->
+  <div class="section" id="troubleshooting">
+    <div class="section-header">
+      <h2>Troubleshooting</h2>
+    </div>
+
+    <div class="trouble-item">
+      <div class="trouble-q">IP address changed during session</div>
+      <div class="trouble-a">If your RDP connection drops or remote access fails, your IP may have rotated. Return to the Soliant Cloud portal, navigate to the DEV host General tab, and click <strong>Request Remote Access</strong> again to receive a new set of credentials.</div>
+    </div>
+
+    <div class="trouble-item">
+      <div class="trouble-q">Snapback not yet Available</div>
+      <div class="trouble-a">Snapbacks run every 15 minutes but may take an additional 15–30 minutes to appear as Available in the portal. Wait and refresh the Snapback tab. You can also trigger a manual snapback from the Snapback tab if needed.</div>
+    </div>
+
+    <div class="trouble-item">
+      <div class="trouble-q">YADMT cannot find DMT executable</div>
+      <div class="trouble-a">YADMT searches for the Claris Data Migration Tool executable one directory up from where it is run. Confirm <code>YADMT.exe</code> and the <code>fm_data_migration</code> executable are both in <code>D:\SoliantDeveloper\YADMT\</code>. Do not run YADMT from a different working directory.</div>
+    </div>
+
+    <div class="trouble-item">
+      <div class="trouble-q">Files will not open after migration</div>
+      <div class="trouble-a">If FileMaker Server cannot open the migrated files, check that all required related files were migrated together (e.g., the Log Data file if the Master Database depends on it). Also review the YADMT log for any migration errors that may have corrupted the output.</div>
+    </div>
+
+    <div class="trouble-item">
+      <div class="trouble-q">DMT log shows unexpected field or table swap</div>
+      <div class="trouble-a">If logs indicate two fields or tables were matched by internal ID when names do not match, the migration may have placed data into the wrong field. Do not bring the files online until the team has reviewed the specific warning and confirmed the impact. This can occur when fields were created in a different order in DEV versus PROD.</div>
+    </div>
+
+    <div class="trouble-item">
+      <div class="trouble-q">Value list changes not reflected after refresh</div>
+      <div class="trouble-a">The DMT does not automatically migrate changes to <em>existing</em> custom value lists — only new ones are created. If a custom value list was edited in DEV, you will need to manually replicate that change after the migration, or add it as a post-processing task in DeploymentPlanner.</div>
+    </div>
+  </div>
+
+  <!-- QUICK REFERENCE -->
+  <div class="section" id="quick-ref">
+    <div class="section-header">
+      <h2>Quick Reference</h2>
+    </div>
+    <table class="ref-table">
+      <tr><td>PROD Server</td><td><code>ttg.soliant.cloud/otto/</code></td></tr>
+      <tr><td>UAT Server</td><td><code>ttg-uat.soliant.cloud/otto/</code></td></tr>
+      <tr><td>DEV Server</td><td><code>ttg-dev.soliant.cloud/otto/</code></td></tr>
+      <tr><td>OttoDeploy File</td><td>Hosted on DEV — credentials via LastPass TTG shared folder</td></tr>
+      <tr><td>YADMT Location</td><td><code>D:\SoliantDeveloper\YADMT\YADMT.exe</code></td></tr>
+      <tr><td>DMT Credentials</td><td>Username: <code>DMT</code> — password via LastPass TTG shared folder</td></tr>
+      <tr><td>Working Dir Template</td><td><code>D:\SoliantDeveloper\YADMT\</code> — copy and rename per refresh</td></tr>
+    </table>
+  </div>
+
+</main>
+
+<script>
+  // Progress bar
+  const fill = document.getElementById('progress');
+  window.addEventListener('scroll', () => {
+    const h = document.documentElement;
+    const pct = (h.scrollTop / (h.scrollHeight - h.clientHeight)) * 100;
+    fill.style.width = pct + '%';
+  });
+
+  // Active nav link on scroll
+  const sections = document.querySelectorAll('.section[id]');
+  const navLinks = document.querySelectorAll('nav a');
+
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(a => {
+          a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id);
+        });
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+
+  // Accordion troubleshooting
+  document.querySelectorAll('.trouble-q').forEach(q => {
+    q.addEventListener('click', () => {
+      const a = q.nextElementSibling;
+      const isOpen = a.classList.contains('open');
+      // close all
+      document.querySelectorAll('.trouble-q').forEach(x => x.classList.remove('open'));
+      document.querySelectorAll('.trouble-a').forEach(x => x.classList.remove('open'));
+      if (!isOpen) {
+        q.classList.add('open');
+        a.classList.add('open');
+      }
+    });
+  });
+</script>
+</body>
+</html>
