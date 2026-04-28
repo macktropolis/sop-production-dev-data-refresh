@@ -273,6 +273,7 @@
   .callout.warn    { background: var(--warning-bg);  color: var(--warning); }
   .callout.success { background: var(--success-bg);  color: var(--success); }
   .callout strong  { font-weight: 600; display: block; margin-bottom: 2px; }
+  .callout b       { font-weight: 600; }
 
   /* ── CODE / MONO ── */
   code {
@@ -600,7 +601,7 @@
     <p class="section-intro"><strong>Why not use OttoFMS for data refreshes?</strong> OttoFMS works well for dev-to-prod deployments because it only moves small clone files (~100 MB) from source to target. Going the other direction — pulling large production databases (potentially 10 GB+) back to DEV — is slow and failure-prone over the wire. The YADMT method avoids this by using a Soliant Cloud Snapback to bring the prod files directly onto the DEV server, then running the DMT migration locally.</p>
     <div class="callout warn">
       <span class="callout-icon">⚠️</span>
-      <div>This process does <strong>not</strong> move Remote Container (RC) data. If RC data is required, coordinate with the team for an alternative approach.</div>
+      <div>This process does <b>not</b> move Remote Container (RC) data. If RC data is required, coordinate with the team for an alternative approach.</div>
     </div>
   </div>
 
@@ -863,7 +864,7 @@
             </div>
             <div class="callout warn">
               <span class="callout-icon">⚠️</span>
-              <div>Only copy the files you intend to include in the DMT. For a standard refresh this is the same four files as the deployment set. <strong>Do not</strong> include the Hub System or Style Guide files — these are DEV-only tools.</div>
+              <div>Only copy the files you intend to include in the DMT. For a standard refresh this is the same four files as the deployment set. <b>Do not</b> include the Hub System or Style Guide files — these are DEV-only tools.</div>
             </div>
           </div>
         </div>
